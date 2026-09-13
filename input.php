@@ -1,6 +1,14 @@
 <?php
 require __DIR__ . '/koneksi.php';
 
+$allowedFileTypes = [
+  'image/jpeg' => 'jpg',
+  'image/png' => 'png',
+  'application/pdf' => 'pdf',
+];
+$maximumFileSize = 25 * 1024 * 1024;
+$requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
 $message = '';
 $messageType = '';
 $clearCurrentPreview = false;
@@ -16,9 +24,9 @@ if (isset($_SESSION['clear_current_preview'])) {
   unset($_SESSION['clear_current_preview']);
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
+if ($requestMethod === 'POST' && isset($_POST['delete_id'])) {
   $deleteId = filter_var($_POST['delete_id'], FILTER_VALIDATE_INT);
-  $query = $koneksi->prepare('SELECT foto FROM konten WHERE id = :id LIMIT 1');
+  $query = $koneksi->prepare('SELECT id FROM konten WHERE id = :id LIMIT 1');
   $query->execute(['id' => $deleteId]);
   $content = $query->fetch();
 
@@ -26,16 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
     $message = '';
     $messageType = 'error';
   } else {
-    $uploadDirectory = realpath(__DIR__ . DIRECTORY_SEPARATOR . 'uploads');
-    $filePath = $uploadDirectory ? realpath(__DIR__ . DIRECTORY_SEPARATOR . $content['foto']) : false;
-    $isUploadFile = $uploadDirectory && $filePath && str_starts_with($filePath, $uploadDirectory . DIRECTORY_SEPARATOR);
-
     try {
       $query = $koneksi->prepare('DELETE FROM konten WHERE id = :id');
       $query->execute(['id' => $deleteId]);
-      if ($isUploadFile) {
-        @unlink($filePath);
-      }
       $message = 'File berhasil dihapus.';
       $messageType = 'success';
     } catch (PDOException $exception) {
@@ -43,18 +44,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
       $messageType = 'error';
     }
   }
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_id'])) {
+} elseif ($requestMethod === 'POST' && isset($_POST['edit_id'])) {
   $editId = filter_var($_POST['edit_id'], FILTER_VALIDATE_INT);
   $title = trim((string) ($_POST['title'] ?? ''));
   $description = trim((string) ($_POST['description'] ?? ''));
   $category = (string) ($_POST['category'] ?? 'Certificate');
   $descriptionParts = array_filter([$title, $description], static fn (string $part): bool => $part !== '');
   $file = $_FILES['file'] ?? null;
-  $query = $koneksi->prepare('SELECT foto FROM konten WHERE id = :id LIMIT 1');
+  $query = $koneksi->prepare('SELECT foto, foto_data, foto_mime FROM konten WHERE id = :id LIMIT 1');
   $query->execute(['id' => $editId]);
   $existingContent = $query->fetch();
-  $newFilePath = null;
-  $databasePath = $existingContent['foto'] ?? '';
+  $fileData = $existingContent['foto_data'] ?? null;
+  $fileMime = $existingContent['foto_mime'] ?? null;
 
   if (!in_array($category, ['Certificate', 'Game'], true)) {
     $message = 'Kategori tidak valid.';
@@ -63,63 +64,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
     $message = 'Konten yang akan diedit tidak ditemukan.';
     $messageType = 'error';
   } elseif ($file && $file['error'] !== UPLOAD_ERR_NO_FILE) {
-    $allowedTypes = [
-      'image/jpeg' => 'jpg',
-      'image/png' => 'png',
-      'application/pdf' => 'pdf',
-    ];
     $fileType = $file['error'] === UPLOAD_ERR_OK
       ? (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name'])
       : '';
 
-    if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 25 * 1024 * 1024 || !isset($allowedTypes[$fileType])) {
+    if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > $maximumFileSize || !isset($allowedFileTypes[$fileType])) {
       $message = 'File pengganti harus JPG, PNG, atau PDF dan maksimal 25 MB.';
       $messageType = 'error';
     } else {
-      $uploadDirectory = __DIR__ . DIRECTORY_SEPARATOR . 'uploads';
-      $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$fileType];
-      $newFilePath = $uploadDirectory . DIRECTORY_SEPARATOR . $fileName;
-      $databasePath = 'uploads/' . $fileName;
-
-      if (!move_uploaded_file($file['tmp_name'], $newFilePath)) {
-        $message = 'File pengganti gagal disimpan.';
+      $fileData = file_get_contents($file['tmp_name']);
+      $fileMime = $fileType;
+      if ($fileData === false) {
+        $message = 'File pengganti gagal dibaca.';
         $messageType = 'error';
-        $newFilePath = null;
       }
     }
   }
 
   if ($messageType === '' && $existingContent) {
     try {
-      $query = $koneksi->prepare('UPDATE konten SET foto = :foto, kategori = :kategori, deskripsi = :deskripsi WHERE id = :id');
-      $query->execute([
-        'foto' => $databasePath,
-        'kategori' => $category,
-        'deskripsi' => implode(PHP_EOL . PHP_EOL, $descriptionParts),
-        'id' => $editId,
-      ]);
-
-      if ($newFilePath) {
-        $uploadDirectory = realpath(__DIR__ . DIRECTORY_SEPARATOR . 'uploads');
-        $oldFilePath = $uploadDirectory ? realpath(__DIR__ . DIRECTORY_SEPARATOR . $existingContent['foto']) : false;
-        if ($uploadDirectory && $oldFilePath && str_starts_with($oldFilePath, $uploadDirectory . DIRECTORY_SEPARATOR)) {
-          @unlink($oldFilePath);
-        }
-      }
+      $query = $koneksi->prepare('UPDATE konten SET foto_data = :foto_data, foto_mime = :foto_mime, kategori = :kategori, deskripsi = :deskripsi WHERE id = :id');
+      $query->bindValue('foto_data', $fileData, $fileData === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
+      $query->bindValue('foto_mime', $fileMime, $fileMime === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+      $query->bindValue('kategori', $category);
+      $query->bindValue('deskripsi', implode(PHP_EOL . PHP_EOL, $descriptionParts));
+      $query->bindValue('id', $editId, PDO::PARAM_INT);
+      $query->execute();
 
       $_SESSION['input_message'] = 'Konten berhasil diperbarui.';
       $_SESSION['input_message_type'] = 'success';
       header('Location: input.php');
       exit;
     } catch (PDOException $exception) {
-      if ($newFilePath) {
-        @unlink($newFilePath);
-      }
       $message = 'Konten gagal diperbarui.';
       $messageType = 'error';
     }
   }
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+} elseif ($requestMethod === 'POST') {
   $title = trim((string) ($_POST['title'] ?? ''));
   $description = trim((string) ($_POST['description'] ?? ''));
   $category = (string) ($_POST['category'] ?? 'Certificate');
@@ -135,55 +116,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
     $message = 'Ukuran file maksimal 25 MB.';
     $messageType = 'error';
   } else {
-    $allowedTypes = [
-      'image/jpeg' => 'jpg',
-      'image/png' => 'png',
-      'application/pdf' => 'pdf',
-    ];
     $fileType = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
 
-    if (!isset($allowedTypes[$fileType])) {
+    if (!isset($allowedFileTypes[$fileType])) {
       $message = 'Format file harus JPG, PNG, atau PDF.';
       $messageType = 'error';
     } else {
-      $uploadDirectory = __DIR__ . DIRECTORY_SEPARATOR . 'uploads';
-      if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true)) {
-        $message = 'Folder upload tidak dapat dibuat.';
+      $fileData = file_get_contents($file['tmp_name']);
+      if ($fileData === false) {
+        $message = 'File gagal dibaca.';
         $messageType = 'error';
       } else {
-        $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$fileType];
-        $filePath = $uploadDirectory . DIRECTORY_SEPARATOR . $fileName;
-        $databasePath = 'uploads/' . $fileName;
-
-        if (!move_uploaded_file($file['tmp_name'], $filePath)) {
-          $message = 'File gagal disimpan.';
+        try {
+          $descriptionParts = array_filter([$title, $description], static fn (string $part): bool => $part !== '');
+          $query = $koneksi->prepare('INSERT INTO konten (foto, foto_data, foto_mime, kategori, deskripsi) VALUES (:foto, :foto_data, :foto_mime, :kategori, :deskripsi)');
+          $query->bindValue('foto', '');
+          $query->bindValue('foto_data', $fileData, PDO::PARAM_LOB);
+          $query->bindValue('foto_mime', $fileType);
+          $query->bindValue('kategori', $category);
+          $query->bindValue('deskripsi', implode(PHP_EOL . PHP_EOL, $descriptionParts));
+          $query->execute();
+          $_SESSION['input_message'] = 'Konten berhasil disimpan.';
+          $_SESSION['input_message_type'] = 'success';
+          $_SESSION['clear_current_preview'] = true;
+          header('Location: input.php');
+          exit;
+        } catch (PDOException $exception) {
+          $message = 'Konten gagal disimpan ke database.';
           $messageType = 'error';
-        } else {
-          try {
-            $descriptionParts = array_filter([$title, $description], static fn (string $part): bool => $part !== '');
-            $query = $koneksi->prepare('INSERT INTO konten (foto, kategori, deskripsi) VALUES (:foto, :kategori, :deskripsi)');
-            $query->execute([
-              'foto' => $databasePath,
-              'kategori' => $category,
-              'deskripsi' => implode(PHP_EOL . PHP_EOL, $descriptionParts),
-            ]);
-            $_SESSION['input_message'] = 'Konten berhasil disimpan.';
-            $_SESSION['input_message_type'] = 'success';
-            $_SESSION['clear_current_preview'] = true;
-            header('Location: input.php');
-            exit;
-          } catch (PDOException $exception) {
-            @unlink($filePath);
-            $message = 'Konten gagal disimpan ke database.';
-            $messageType = 'error';
-          }
         }
       }
     }
   }
 }
 
-$contentItems = $koneksi->query('SELECT id, foto, kategori, deskripsi FROM konten ORDER BY id DESC')->fetchAll();
+$contentItems = $koneksi->query('SELECT id, foto, foto_data, foto_mime, kategori, deskripsi FROM konten ORDER BY id DESC')->fetchAll();
 $selectedId = filter_input(INPUT_GET, 'edit_id', FILTER_VALIDATE_INT);
 $currentItem = null;
 if ($selectedId) {
@@ -199,7 +166,12 @@ $currentTitle = trim((string) ($currentDescriptionParts[0] ?? ''));
 $currentDescription = trim((string) ($currentDescriptionParts[1] ?? ''));
 $currentCategory = (string) ($currentItem['kategori'] ?? 'Certificate');
 $currentPath = (string) ($currentItem['foto'] ?? '');
+$currentMime = (string) ($currentItem['foto_mime'] ?? '');
 $currentExtension = strtolower(pathinfo($currentPath, PATHINFO_EXTENSION));
+$currentIsImage = str_starts_with($currentMime, 'image/') || in_array($currentExtension, ['jpg', 'jpeg', 'png'], true);
+$currentSource = !empty($currentItem['foto_data'])
+  ? 'data:' . $currentMime . ';base64,' . base64_encode($currentItem['foto_data'])
+  : $currentPath;
 ?>
 <!doctype html>
 <html lang="en"><head>
@@ -503,7 +475,12 @@ body {
           $descriptionParts = preg_split('/\R\R/', (string) $item['deskripsi'], 2);
           $itemTitle = trim((string) ($descriptionParts[0] ?? 'File upload'));
           $itemPath = (string) $item['foto'];
+          $itemMime = (string) ($item['foto_mime'] ?? '');
           $itemExtension = strtolower(pathinfo($itemPath, PATHINFO_EXTENSION));
+          $itemIsImage = str_starts_with($itemMime, 'image/') || in_array($itemExtension, ['jpg', 'jpeg', 'png'], true);
+          $itemSource = !empty($item['foto_data'])
+            ? 'data:' . $itemMime . ';base64,' . base64_encode($item['foto_data'])
+            : $itemPath;
           ?>
           <div class="thumb">
             <a class="thumb-edit" href="?edit_id=<?= (int) $item['id'] ?>" aria-label="Edit <?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>" title="Edit file">
@@ -515,8 +492,8 @@ body {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v5M14 11v5"></path></svg>
               </button>
             </form>
-            <?php if (in_array($itemExtension, ['jpg', 'jpeg', 'png'], true)): ?>
-              <img src="<?= htmlspecialchars($itemPath, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>">
+            <?php if ($itemIsImage): ?>
+              <img src="<?= htmlspecialchars($itemSource, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>">
             <?php else: ?>
               <div class="file-placeholder"><?= htmlspecialchars($itemExtension ?: 'file', ENT_QUOTES, 'UTF-8') ?></div>
             <?php endif; ?>
@@ -551,8 +528,8 @@ body {
       </div>
 
       <label class="dropzone" for="content-file">
-        <?php if ($currentItem && in_array($currentExtension, ['jpg', 'jpeg', 'png'], true)): ?>
-          <img id="current-preview" class="current-preview" src="<?= htmlspecialchars($currentPath, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($currentTitle, ENT_QUOTES, 'UTF-8') ?>">
+        <?php if ($currentItem && $currentIsImage): ?>
+          <img id="current-preview" class="current-preview" src="<?= htmlspecialchars($currentSource, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($currentTitle, ENT_QUOTES, 'UTF-8') ?>">
         <?php else: ?>
           <div id="current-preview" class="dropzone-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m5-7l-5-5l-5 5m14 7v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg>

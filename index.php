@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/koneksi.php';
-$portfolioItems = $koneksi->query('SELECT id, foto, kategori, deskripsi FROM konten ORDER BY id DESC')->fetchAll();
+$portfolioItems = $koneksi->query('SELECT id, foto, foto_data, foto_mime, kategori, deskripsi FROM konten ORDER BY id DESC')->fetchAll();
 ?>
 <!doctype html>
 <html lang="en">
@@ -600,8 +600,8 @@ section{
 .gallery-card[data-category="Certificate"] .gallery-media img{
   width:100%;
   height:100%;
-  object-fit:contain;
-  object-position:left center;
+  object-fit:cover;
+  object-position:center;
 }
 
 /* Bagian tulisan */
@@ -633,6 +633,78 @@ section{
 .gallery-card:hover .gallery-media img{
   transform:scale(1.06);
 }
+
+.gallery-card[data-preview-src]{
+  cursor:pointer;
+}
+
+.gallery-preview-modal{
+  position:fixed;
+  inset:0;
+  z-index:200;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  background:rgba(0,0,0,0.82);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity 180ms ease, visibility 180ms ease;
+}
+
+.gallery-preview-modal.is-open{
+  opacity:1;
+  visibility:visible;
+}
+
+.gallery-preview-dialog{
+  position:relative;
+  width:min(920px, 100%);
+  max-height:calc(100vh - 48px);
+  overflow:auto;
+  background:var(--gesso-surface);
+  border-radius:var(--gesso-radius-lg);
+  padding:16px;
+  transform:translateY(12px) scale(0.98);
+  transition:transform 180ms ease;
+}
+
+.gallery-preview-modal.is-open .gallery-preview-dialog{
+  transform:translateY(0) scale(1);
+}
+
+.gallery-preview-close{
+  position:absolute;
+  top:12px;
+  right:12px;
+  z-index:1;
+  width:40px;
+  height:40px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:rgba(0,0,0,0.68);
+  color:var(--gesso-fg);
+}
+
+.gallery-preview-close:hover{background:rgba(0,0,0,0.9);}
+.gallery-preview-close svg{width:20px;height:20px;}
+
+.gallery-preview-image{
+  width:100%;
+  max-height:70vh;
+  object-fit:contain;
+  border-radius:var(--gesso-radius-md);
+  background:var(--gesso-surface-recessed);
+}
+
+.gallery-preview-copy{padding:18px 4px 4px;}
+.gallery-preview-copy .gallery-tag{display:block;margin-bottom:8px;}
+.gallery-preview-copy h2{font-family:var(--gesso-font-display);font-size:clamp(22px,3vw,32px);color:var(--gesso-fg);}
+.gallery-preview-copy p{margin-top:8px;color:var(--gesso-fg-muted);white-space:pre-line;}
+
+body.modal-open{overflow:hidden;}
 
 .gallery-body{
   padding:20px;
@@ -1209,16 +1281,27 @@ footer{
     <?php foreach ($portfolioItems as $item): ?>
       <?php
       $descriptionParts = preg_split('/\R\R/', (string) $item['deskripsi'], 2);
-      $itemTitle = trim((string) ($descriptionParts[0] ?? '')) ?: pathinfo((string) $item['foto'], PATHINFO_FILENAME);
+      $itemTitle = trim((string) ($descriptionParts[0] ?? '')) ?: 'File upload';
       $itemMeta = trim((string) ($descriptionParts[1] ?? ''));
       $itemCategory = in_array($item['kategori'], ['Certificate', 'Game'], true) ? $item['kategori'] : 'Certificate';
       $itemPath = (string) $item['foto'];
       $itemExtension = strtolower(pathinfo($itemPath, PATHINFO_EXTENSION));
+      $itemMime = (string) ($item['foto_mime'] ?? '');
+      $itemIsImage = str_starts_with($itemMime, 'image/') || in_array($itemExtension, ['jpg', 'jpeg', 'png'], true);
+      $itemSource = !empty($item['foto_data'])
+        ? 'data:' . $itemMime . ';base64,' . base64_encode($item['foto_data'])
+        : $itemPath;
       ?>
-      <article class="gallery-card" data-category="<?= htmlspecialchars($itemCategory, ENT_QUOTES, 'UTF-8') ?>">
+      <article
+        class="gallery-card"
+        data-category="<?= htmlspecialchars($itemCategory, ENT_QUOTES, 'UTF-8') ?>"
+        data-preview-src="<?= htmlspecialchars($itemSource, ENT_QUOTES, 'UTF-8') ?>"
+        data-preview-title="<?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>"
+        data-preview-meta="<?= htmlspecialchars($itemMeta, ENT_QUOTES, 'UTF-8') ?>"
+      >
         <div class="gallery-media">
-          <?php if (in_array($itemExtension, ['jpg', 'jpeg', 'png'], true)): ?>
-            <img src="<?= htmlspecialchars($itemPath, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>">
+          <?php if ($itemIsImage): ?>
+            <img src="<?= htmlspecialchars($itemSource, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>">
           <?php else: ?>
             <div class="gallery-file-placeholder"><?= htmlspecialchars($itemExtension ?: 'file', ENT_QUOTES, 'UTF-8') ?></div>
           <?php endif; ?>
@@ -1236,6 +1319,20 @@ footer{
   </div>
 
 </section>
+
+<div class="gallery-preview-modal" id="galleryPreviewModal" aria-hidden="true">
+  <div class="gallery-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="galleryPreviewTitle">
+    <button class="gallery-preview-close" id="galleryPreviewClose" type="button" aria-label="Close preview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </button>
+    <img class="gallery-preview-image" id="galleryPreviewImage" alt="">
+    <div class="gallery-preview-copy">
+      <span class="gallery-tag" id="galleryPreviewCategory"></span>
+      <h2 id="galleryPreviewTitle"></h2>
+      <p id="galleryPreviewMeta"></p>
+    </div>
+  </div>
+</div>
 
 
 <!-- ABOUT -->
@@ -1580,6 +1677,47 @@ footer{
           setTimeout(function(){ card.classList.add('is-hidden'); }, 320);
         }
       });
+    });
+  }
+
+  var previewModal = document.getElementById('galleryPreviewModal');
+  var previewClose = document.getElementById('galleryPreviewClose');
+  var previewImage = document.getElementById('galleryPreviewImage');
+  var previewCategory = document.getElementById('galleryPreviewCategory');
+  var previewTitle = document.getElementById('galleryPreviewTitle');
+  var previewMeta = document.getElementById('galleryPreviewMeta');
+
+  function closeGalleryPreview(){
+    previewModal.classList.remove('is-open');
+    previewModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+  }
+
+  if(previewModal && galleryGrid){
+    galleryGrid.addEventListener('click', function(e){
+      var card = e.target.closest('.gallery-card');
+      if(!card || e.target.closest('a, button')) return;
+
+      var image = card.querySelector('.gallery-media img');
+      if(!image) return;
+
+      previewImage.src = card.getAttribute('data-preview-src') || image.src;
+      previewImage.alt = card.getAttribute('data-preview-title') || image.alt;
+      previewCategory.textContent = card.getAttribute('data-category') || '';
+      previewTitle.textContent = card.getAttribute('data-preview-title') || '';
+      previewMeta.textContent = card.getAttribute('data-preview-meta') || '';
+      previewModal.classList.add('is-open');
+      previewModal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      previewClose.focus();
+    });
+
+    previewClose.addEventListener('click', closeGalleryPreview);
+    previewModal.addEventListener('click', function(e){
+      if(e.target === previewModal) closeGalleryPreview();
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && previewModal.classList.contains('is-open')) closeGalleryPreview();
     });
   }
 
