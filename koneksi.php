@@ -5,11 +5,11 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-$dbHost = '127.0.0.1';
-$dbPort = '3306';
-$dbName = 'website_asanagi';
-$dbUser = 'root';
-$dbPassword = '';
+$dbHost = getenv('DB_HOST') ?: 'localhost';
+$dbPort = getenv('DB_PORT') ?: '3306';
+$dbName = getenv('DB_NAME') ?: 'website_asanagi';
+$dbUser = getenv('DB_USER') ?: 'root';
+$dbPassword = getenv('DB_PASSWORD') ?: '';
 
 try {
     $koneksi = new PDO(

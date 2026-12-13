@@ -1,6 +1,10 @@
 <?php
 require __DIR__ . '/koneksi.php';
 $portfolioItems = $koneksi->query('SELECT id, foto, foto_data, foto_mime, kategori, deskripsi FROM konten ORDER BY id DESC')->fetchAll();
+$gameCount = count(array_filter($portfolioItems, static fn (array $item): bool => $item['kategori'] === 'Game'));
+$certificateCount = count(array_filter($portfolioItems, static fn (array $item): bool => $item['kategori'] === 'Certificate'));
+$trainingCount = count(array_filter($portfolioItems, static fn (array $item): bool => $item['kategori'] === 'Training'));
+$yearsExperience = max(0, (int) date('Y') - 2024);
 ?>
 <!doctype html>
 <html lang="en">
@@ -14,8 +18,7 @@ $portfolioItems = $koneksi->query('SELECT id, foto, foto_data, foto_mime, katego
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 
 <style>
 *,*::before,*::after{
@@ -72,16 +75,18 @@ p,li,figcaption,blockquote{
 }
 
 :root{
-  --gesso-canvas:#0F1011;
-  --gesso-surface:#48494a;
-  --gesso-surface-elevated:#535455;
-  --gesso-surface-recessed:#0e0f10;
-  --gesso-fg:#FFFFFF;
-  --gesso-fg-muted:#8A8F98;
-  --gesso-divider:rgba(255,255,255,0.04);
-  --gesso-accent:#C6F542;
-  --gesso-accent-2:#E8D5F0;
-  --gesso-on-accent:#000000;
+  --gesso-canvas:#E2E6F0;
+  --gesso-surface:#F0F2F8;
+  --gesso-surface-elevated:#F8F9FD;
+  --gesso-surface-recessed:#CDD5E7;
+  --gesso-surface-blue:#3F4D80;
+  --gesso-fg:#1B2340;
+  --gesso-fg-muted:#4A5671;
+  --gesso-divider:rgba(41,52,87,0.16);
+  --gesso-accent:#3D5AFE;
+  --gesso-accent-2:#7745F4;
+  --gesso-accent-text:#3349A6;
+  --gesso-on-accent:#FFFFFF;
   --gesso-primary:var(--gesso-accent);
   --gesso-secondary:var(--gesso-fg-muted);
 
@@ -93,12 +98,12 @@ p,li,figcaption,blockquote{
   --gesso-radius-lg:12px;
   --gesso-radius-full:9999px;
 
-  --gesso-shadow-sm:none;
-  --gesso-shadow-md:none;
-  --gesso-shadow-lg:0 1px 2px rgba(0,0,0,0.04);
+  --gesso-shadow-sm:0 2px 8px rgba(30,42,78,0.08);
+  --gesso-shadow-md:0 8px 24px rgba(30,42,78,0.12);
+  --gesso-shadow-lg:0 14px 40px rgba(30,42,78,0.18);
 
   --gesso-on-image:#FFFFFF;
-  --gesso-scrim:rgba(10,11,10,0.62);
+  --gesso-scrim:rgba(10,11,16,0.72);
 
   --gesso-duration-fast:160ms;
   --gesso-easing-default:cubic-bezier(.2,.7,.3,1);
@@ -145,14 +150,14 @@ h1,h2,h3,.display,.stat{
   margin:0 clamp(20px,5vw,64px);
   padding:14px 20px;
 
-  background:rgba(15,16,17,0.55);
+  background:rgba(19,24,44,0.94);
   backdrop-filter:blur(18px) saturate(140%);
   -webkit-backdrop-filter:blur(18px) saturate(140%);
 
-  border:1px solid rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.14);
   border-radius:var(--gesso-radius-full);
 
-  box-shadow:0 8px 30px rgba(0,0,0,0.25);
+  box-shadow:0 8px 30px rgba(23,31,60,0.22);
 
   transition:
     background var(--gesso-duration-fast) var(--gesso-easing-default),
@@ -160,7 +165,7 @@ h1,h2,h3,.display,.stat{
 }
 
 .nav.is-scrolled{
-  background:rgba(15,16,17,0.78);
+  background:rgba(19,24,44,0.98);
   padding-block:12px;
 }
 
@@ -168,6 +173,7 @@ h1,h2,h3,.display,.stat{
   display:flex;
   align-items:center;
   gap:12px;
+  color:#fff;
   font-weight:600;
   font-size:15px;
   letter-spacing:0.02em;
@@ -191,21 +197,21 @@ h1,h2,h3,.display,.stat{
 .nav-links a{
   position:relative;
   font-size:14px;
-  color:var(--gesso-fg-muted);
+  color:rgba(255,255,255,0.72);
   transition:color var(--gesso-duration-fast) var(--gesso-easing-default);
   padding:8px 2px;
 }
 
 .nav-links a.is-active{
-  color:var(--gesso-fg);
+  color:#fff;
 }
 
 .nav-links a:hover{
-  color:var(--gesso-fg);
+  color:#fff;
 }
 
 .nav-links a:focus-visible{
-  outline:2px solid var(--gesso-fg);
+  outline:2px solid #fff;
   outline-offset:2px;
 }
 
@@ -260,7 +266,7 @@ h1,h2,h3,.display,.stat{
 }
 
 .nav-cta:focus-visible{
-  outline:2px solid var(--gesso-fg);
+  outline:2px solid #fff;
   outline-offset:2px;
 }
 
@@ -327,7 +333,7 @@ h1,h2,h3,.display,.stat{
   font-size:13px;
   letter-spacing:0.08em;
   text-transform:uppercase;
-  color:var(--gesso-accent);
+  color:#C3CCFF;
   font-weight:600;
   margin-bottom:16px;
 }
@@ -497,7 +503,7 @@ section{
   font-size:12px;
   letter-spacing:0.08em;
   text-transform:uppercase;
-  color:var(--gesso-accent);
+  color:var(--gesso-accent-text);
   font-weight:600;
   margin-bottom:12px;
 }
@@ -521,14 +527,17 @@ section{
 
 .gallery-grid{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   gap:clamp(16px,2.4vw,28px);
+  align-items:stretch;
 }
 
 .gallery-card{
   background:var(--gesso-surface);
-  border-radius:var(--gesso-radius-lg);
+  border:1px solid rgba(41,52,87,0.12);
+  border-radius:var(--gesso-radius-md);
   overflow:hidden;
+  min-width:0;
 
   display:flex;
   flex-direction:column;
@@ -551,7 +560,7 @@ section{
 .gallery-card:hover{
   background:var(--gesso-surface-elevated);
   transform:translateY(-6px);
-  box-shadow:0 18px 36px rgba(0,0,0,0.32);
+  box-shadow:0 18px 36px rgba(30,42,78,0.18);
 }
 
 .gallery-card.is-hidden{
@@ -564,7 +573,7 @@ section{
 
 .gallery-media{
   width:100%;
-  aspect-ratio:1/1;
+  aspect-ratio:16/10;
   overflow:hidden;
   background:var(--gesso-surface-recessed);
 }
@@ -573,49 +582,20 @@ section{
   aspect-ratio:1/1;
 }
 
-/* CERTIFICATE CARD = 4 x 4 */
-.gallery-card[data-category="Certificate"]{
-  width:400px;
-  height:400px;
-  justify-self:start;
-}
-
-/* Area foto */
-.gallery-card[data-category="Certificate"] .gallery-media{
-  width:100%;
-  height:260px;
-  aspect-ratio:auto;
-  margin:0;
-  background:var(--gesso-surface);
-  overflow:hidden;
-}
-
 .gallery-media img{
   width:100%;
   height:100%;
-  object-fit:cover;
+  object-fit:contain;
+  background:#f7f7f5;
   transition:transform 500ms var(--gesso-easing-default);
 }
 
-.gallery-card[data-category="Certificate"] .gallery-media img{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center;
-}
-
-/* Bagian tulisan */
-.gallery-card[data-category="Certificate"] .gallery-body{
-  height:140px;
-  padding:18px 20px;
+.gallery-body{
+  min-height:154px;
+  padding:18px 20px 20px;
   display:flex;
   flex-direction:column;
   gap:8px;
-}
-
-.gallery-card[data-category="Certificate"] .gallery-file-placeholder{
-  width:100%;
-  height:100%;
 }
 
 .gallery-file-placeholder{
@@ -659,12 +639,17 @@ section{
 
 .gallery-preview-dialog{
   position:relative;
-  width:min(920px, 100%);
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(240px,0.85fr);
+  align-items:center;
+  gap:24px;
+  width:min(1100px, 100%);
   max-height:calc(100vh - 48px);
   overflow:auto;
   background:var(--gesso-surface);
+  box-shadow:var(--gesso-shadow-lg);
   border-radius:var(--gesso-radius-lg);
-  padding:16px;
+  padding:24px;
   transform:translateY(12px) scale(0.98);
   transition:transform 180ms ease;
 }
@@ -693,22 +678,53 @@ section{
 
 .gallery-preview-image{
   width:100%;
-  max-height:70vh;
+  max-height:calc(100vh - 96px);
   object-fit:contain;
   border-radius:var(--gesso-radius-md);
   background:var(--gesso-surface-recessed);
 }
 
-.gallery-preview-copy{padding:18px 4px 4px;}
+.gallery-preview-copy{
+  min-width:0;
+  align-self:center;
+  padding:40px 24px 24px 0;
+  overflow-wrap:anywhere;
+}
 .gallery-preview-copy .gallery-tag{display:block;margin-bottom:8px;}
-.gallery-preview-copy h2{font-family:var(--gesso-font-display);font-size:clamp(22px,3vw,32px);color:var(--gesso-fg);}
-.gallery-preview-copy p{margin-top:8px;color:var(--gesso-fg-muted);white-space:pre-line;}
+.gallery-preview-copy h2{
+  font-family:var(--gesso-font-display);
+  font-size:clamp(22px,3vw,32px);
+  color:var(--gesso-fg);
+  overflow-wrap:anywhere;
+}
+.gallery-preview-copy p{
+  margin-top:8px;
+  color:var(--gesso-fg-muted);
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+}
 
 body.modal-open{overflow:hidden;}
 
-.gallery-body{
-  padding:20px;
+@media (max-width:760px){
+  .gallery-preview-dialog{
+    grid-template-columns:minmax(0,1fr);
+    gap:0;
+    padding:16px;
+  }
 
+  .gallery-preview-image{
+    max-height:55vh;
+  }
+
+  .gallery-preview-copy{
+    padding:18px 4px 4px;
+  }
+}
+
+.gallery-body{
+  min-height:154px;
+  padding:18px 20px 20px;
   display:flex;
   flex-direction:column;
   gap:8px;
@@ -718,20 +734,31 @@ body.modal-open{overflow:hidden;}
   font-size:11px;
   letter-spacing:0.06em;
   text-transform:uppercase;
-  color:var(--gesso-accent);
+  color:var(--gesso-accent-text);
   font-weight:600;
 }
 
 .gallery-name{
   font-family:var(--gesso-font-display);
-  font-size:18px;
+  font-size:clamp(17px,1.5vw,21px);
+  line-height:1.22;
   font-weight:600;
   color:var(--gesso-fg);
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
 }
 
 .gallery-meta{
   font-size:13px;
   color:var(--gesso-fg-muted);
+  line-height:1.5;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
 }
 
 /* FILTER */
@@ -777,8 +804,10 @@ body.modal-open{overflow:hidden;}
 /* ABOUT */
 
 .about-section{
-  background:var(--gesso-surface);
+  background:var(--gesso-surface-blue);
   border-radius:var(--gesso-radius-lg);
+  border:1px solid var(--gesso-divider);
+  box-shadow:var(--gesso-shadow-md);
 }
 
 .about-inner{
@@ -829,7 +858,7 @@ body.modal-open{overflow:hidden;}
 }
 
 .about-copy p{
-  color:var(--gesso-fg-muted);
+  color:rgba(255,255,255,0.84);
   font-size:15px;
   line-height:1.7;
   margin-top:16px;
@@ -837,6 +866,16 @@ body.modal-open{overflow:hidden;}
 
 .about-copy p:first-of-type{
   margin-top:20px;
+}
+
+.about-section .eyebrow-label,
+.about-section .stat-cell .stat-label{
+  color:#D5DCFF;
+}
+
+.about-copy .section-title,
+.about-section .stat-cell .stat-num{
+  color:#fff;
 }
 
 .stat-row{
@@ -857,15 +896,16 @@ body.modal-open{overflow:hidden;}
   font-size:12px;
   letter-spacing:0.05em;
   text-transform:uppercase;
-  color:var(--gesso-accent);
+  color:var(--gesso-accent-text);
   margin-top:4px;
 }
 
 /* CONTACT */
 
 .contact-band{
-  background:var(--gesso-surface-recessed);
+  background:linear-gradient(135deg,var(--gesso-surface-blue),#51407E);
   border-radius:var(--gesso-radius-lg);
+  border:1px solid var(--gesso-divider);
 
   text-align:center;
 
@@ -880,6 +920,16 @@ body.modal-open{overflow:hidden;}
     transform 700ms var(--gesso-easing-default);
 }
 
+.contact-band .btn-ghost{
+  color:#fff;
+  background:rgba(255,255,255,0.10);
+  border:1px solid rgba(255,255,255,0.20);
+}
+
+.contact-band .btn-ghost:hover{
+  background:rgba(255,255,255,0.16);
+}
+
 .contact-band.is-visible{
   opacity:1;
   transform:translateY(0);
@@ -890,10 +940,11 @@ body.modal-open{overflow:hidden;}
   line-height:clamp(30px,3.8vw,48px);
   max-width:20ch;
   margin-inline:auto;
+  color:#fff;
 }
 
 .contact-desc{
-  color:var(--gesso-fg-muted);
+  color:rgba(255,255,255,0.84);
   margin-top:16px;
   max-width:48ch;
   margin-inline:auto;
@@ -1029,7 +1080,7 @@ footer{
 
 @media (max-width:1024px){
   .gallery-grid{
-    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
 
@@ -1040,6 +1091,20 @@ footer{
 }
 
 @media (max-width:640px){
+
+  .gallery-grid{
+    grid-template-columns:1fr;
+  }
+
+  .filter-row{
+    width:100%;
+    overflow-x:auto;
+    justify-content:flex-start;
+  }
+
+  .filter-pill{
+    flex:0 0 auto;
+  }
 
   section{
     padding:48px 0;
@@ -1084,9 +1149,294 @@ footer{
     justify-content:flex-start;
   }
 }
+
+/* Portfolio refresh */
+:root{
+  --gesso-canvas:#091322;
+  --gesso-surface:#121F34;
+  --gesso-surface-elevated:#1A2942;
+  --gesso-surface-recessed:#0D192B;
+  --gesso-surface-blue:#172843;
+  --gesso-fg:#F3F6FF;
+  --gesso-fg-muted:#A6B4CC;
+  --gesso-divider:rgba(180,204,245,0.16);
+  --gesso-accent:#72D9E8;
+  --gesso-accent-2:#9A8BEB;
+  --gesso-accent-text:#8DDDE8;
+  --gesso-on-accent:#091522;
+  --gesso-scrim:rgba(5,13,28,0.76);
+  --gesso-font-display:"Geist",system-ui,-apple-system,sans-serif;
+  --gesso-font-body:"Geist",system-ui,-apple-system,sans-serif;
+}
+
+body{
+  background:var(--gesso-canvas);
+  color:var(--gesso-fg);
+  font-family:var(--gesso-font-body);
+}
+
+.nav{
+  margin-inline:24px;
+  padding:16px 24px;
+  background:rgba(8,19,36,0.94);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:12px;
+  box-shadow:0 8px 24px rgba(3,10,22,0.3);
+}
+
+.nav.is-scrolled{
+  background:rgba(8,19,36,0.98);
+  padding-block:16px;
+}
+
+.nav-brand .dot{
+  background:var(--gesso-accent);
+}
+
+.nav-cta{
+  background:var(--gesso-accent);
+  color:var(--gesso-on-accent);
+  border-radius:8px;
+  padding:12px 16px;
+}
+
+.hero-content{
+  align-items:flex-end;
+  text-align:right;
+  margin-inline:auto;
+}
+
+.hero-title{
+  max-width:680px;
+  margin-left:auto;
+  font-size:60px;
+  line-height:60px;
+  background:linear-gradient(90deg,#FFFFFF 0%,#B8C9E8 100%);
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+.hero-sub{
+  max-width:680px;
+  margin-left:auto;
+  font-size:16px;
+  line-height:24px;
+}
+
+.hero-actions{
+  justify-content:flex-end;
+}
+
+.btn-primary{
+  background:var(--gesso-accent);
+  color:var(--gesso-on-accent);
+  border-radius:8px;
+  padding:12px 16px;
+  font-size:16px;
+}
+
+.btn-ghost{
+  border-radius:8px;
+  padding:12px 16px;
+}
+
+section{
+  padding-block:96px;
+}
+
+.section-head{
+  margin-bottom:48px;
+}
+
+.eyebrow-label{
+  color:var(--gesso-accent-text);
+}
+
+.section-title,
+.contact-title{
+  font-size:48px;
+  line-height:48px;
+  font-weight:600;
+  color:var(--gesso-fg);
+}
+
+.section-desc{
+  color:var(--gesso-fg-muted);
+  font-size:16px;
+  line-height:24px;
+}
+
+.gallery-grid{
+  gap:24px;
+}
+
+.gallery-card{
+  background:var(--gesso-surface);
+  border:1px solid var(--gesso-divider);
+  border-radius:8px;
+  box-shadow:0 4px 16px rgba(3,10,22,0.2);
+  transition:
+    background 300ms cubic-bezier(0.22,1,0.36,1),
+    transform 500ms cubic-bezier(0.22,1,0.36,1),
+    box-shadow 300ms cubic-bezier(0.22,1,0.36,1),
+    opacity 700ms cubic-bezier(0.22,1,0.36,1);
+}
+
+.gallery-card:hover{
+  background:var(--gesso-surface);
+  box-shadow:0 16px 32px rgba(3,10,22,0.34);
+}
+
+.gallery-body{
+  min-height:160px;
+  padding:24px;
+}
+
+.gallery-tag{
+  width:fit-content;
+  padding:4px 8px;
+  border-radius:9999px;
+  background:rgba(154,139,235,0.16);
+  color:#C2B8FF;
+}
+
+.gallery-name{
+  font-size:24px;
+  line-height:32px;
+}
+
+.gallery-meta{
+  color:var(--gesso-fg-muted);
+  font-size:14px;
+  line-height:20px;
+}
+
+.filter-row{
+  border:1px solid var(--gesso-divider);
+  border-radius:8px;
+  background:#0D192B;
+  padding:4px;
+}
+
+.filter-pill{
+  border-radius:6px;
+  padding:8px 16px;
+  transition:
+    background 300ms cubic-bezier(0.22,1,0.36,1),
+    color 300ms cubic-bezier(0.22,1,0.36,1);
+}
+
+.filter-pill[aria-selected="true"]{
+  background:var(--gesso-accent);
+  color:var(--gesso-on-accent);
+}
+
+.about-section{
+  background:#14243D;
+  border:1px solid var(--gesso-divider);
+  border-radius:16px;
+  box-shadow:none;
+}
+
+.about-inner{
+  padding:48px;
+  gap:48px;
+}
+
+.about-section .eyebrow-label,
+.about-section .stat-cell .stat-label{
+  color:var(--gesso-accent);
+}
+
+.about-copy p{
+  font-size:16px;
+  line-height:24px;
+  color:#D2DCF0;
+}
+
+.stat-row{
+  gap:24px;
+}
+
+.stat-cell .stat-num{
+  font-size:36px;
+  line-height:40px;
+}
+
+.contact-band{
+  background:#182943;
+  border:1px solid var(--gesso-divider);
+  border-radius:16px;
+  box-shadow:none;
+}
+
+.contact-title{
+  color:var(--gesso-fg);
+  margin-inline:auto;
+}
+
+.contact-desc{
+  color:var(--gesso-fg-muted);
+  font-size:16px;
+  line-height:24px;
+}
+
+.contact-band .btn-primary{
+  background:var(--gesso-accent);
+  color:var(--gesso-on-accent);
+}
+
+.contact-band .btn-ghost{
+  background:rgba(154,139,235,0.14);
+  color:#D5CEFF;
+}
+
+.contact-band .btn-ghost:hover{
+  background:rgba(154,139,235,0.22);
+}
+
+.footer-row{
+  border-top-color:var(--gesso-divider);
+}
+
+.footer-row span,
+.footer-links a{
+  color:var(--gesso-fg-muted);
+}
+
+.footer-links a:hover{
+  color:var(--gesso-fg);
+}
+
+@media (max-width:640px){
+  .nav{
+    margin-inline:16px;
+    padding:12px 16px;
+  }
+
+  .section-title,
+  .contact-title{
+    font-size:36px;
+    line-height:40px;
+  }
+
+  .hero-title{
+    font-size:48px;
+    line-height:48px;
+  }
+
+  .about-inner{
+    padding:32px 20px;
+    gap:32px;
+  }
+
+  .stat-row{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
 </style>
 </head>
-
 <body>
 
 <!-- NAV -->
@@ -1099,12 +1449,12 @@ footer{
 
     <a href="#top" class="nav-brand">
       <span class="dot"></span>
-      Asanagi Umi
+      ju_nerp21
     </a>
 
     <div class="nav-links" id="navLinks">
-      <a href="#gallery">Certifications</a>
       <a href="#about">About</a>
+      <a href="#gallery">Certifications</a>
       <span class="nav-indicator" id="navIndicator"></span>
     </div>
 
@@ -1157,11 +1507,11 @@ footer{
   <div class="wrap hero-content">
 
     <h1 class="hero-title gesso-moment-reveal">
-     asanagi certificates and game player
+      Web developer, designer, and gamer
     </h1>
 
     <p class="hero-sub gesso-moment-reveal" style="animation-delay:80ms;">
-      learn and play game with asanagi, and get the certificate for your achievement
+      Browse my certificates, projects, and other work.
     </p>
 
     <div class="hero-actions gesso-moment-reveal" style="animation-delay:160ms;">
@@ -1215,6 +1565,71 @@ footer{
 
 </section>
 
+<!-- ABOUT -->
+<section class="wrap" id="about">
+
+  <div class="about-section">
+
+    <div class="about-inner">
+
+      <div class="about-portrait">
+
+        <img
+          src="asanagi.png"
+          alt="Portrait of Asanagi Umi at desk"
+        >
+
+      </div>
+
+      <div class="about-copy">
+
+        <div class="eyebrow-label">
+          About Me
+        </div>
+
+        <h2 class="section-title">
+          Ershon Juan Pelamonia
+        </h2>
+
+        <p>
+          Saya Ershon Juan Pelamonia, dikenal dengan nama Asanagi. Saya pengembang web dan desainer yang juga aktif bermain berbagai game, dari judul terbaru hingga game klasik.
+        </p>
+
+        <p>
+          Saya mulai menempuh pendidikan SMK pada 2024 dan sejak itu terus belajar di bidang IT. Saya sudah bermain game selama 9 tahun. Fokus saya adalah membuat tampilan dan sistem web yang menarik, interaktif, serta nyaman digunakan.
+        </p>
+
+        <div class="stat-row">
+
+          <div class="stat-cell">
+            <div class="stat-num" data-count-to="<?= $yearsExperience ?>">0</div>
+            <div class="stat-label">Years experience</div>
+          </div>
+
+          <div class="stat-cell">
+            <div class="stat-num" data-count-to="<?= $gameCount ?>">0</div>
+            <div class="stat-label">Games shipped</div>
+          </div>
+
+          <div class="stat-cell">
+            <div class="stat-num" data-count-to="<?= $certificateCount ?>">0</div>
+            <div class="stat-label">Certifications</div>
+          </div>
+
+          <div class="stat-cell">
+            <div class="stat-num" data-count-to="<?= $trainingCount ?>">0</div>
+            <div class="stat-label">Pelatihan</div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
 
 <!-- GALLERY -->
 <section class="wrap" id="gallery">
@@ -1228,12 +1643,11 @@ footer{
       </div>
 
       <h2 class="section-title">
-        Certificates &amp; Game Work
+        Selected Work &amp; Credentials
       </h2>
 
       <p class="section-desc">
-        A curated look at the credentials I've earned and the games I've built,
-        in progress and shipped.
+        Certificates, training, projects, and tools I've worked with.
       </p>
 
     </div>
@@ -1244,15 +1658,6 @@ footer{
       aria-label="Filter portfolio"
       id="filterRow"
     >
-
-      <button
-        class="filter-pill"
-        role="tab"
-        aria-selected="true"
-        data-filter="all"
-      >
-        All
-      </button>
 
       <button
         class="filter-pill"
@@ -1272,6 +1677,33 @@ footer{
         Games
       </button>
 
+      <button
+        class="filter-pill"
+        role="tab"
+        aria-selected="false"
+        data-filter="Training"
+      >
+        Pelatihan
+      </button>
+
+      <button
+        class="filter-pill"
+        role="tab"
+        aria-selected="false"
+        data-filter="Project"
+      >
+        Projects
+      </button>
+
+      <button
+        class="filter-pill"
+        role="tab"
+        aria-selected="false"
+        data-filter="Tools"
+      >
+        Tools
+      </button>
+
     </div>
 
   </div>
@@ -1283,7 +1715,7 @@ footer{
       $descriptionParts = preg_split('/\R\R/', (string) $item['deskripsi'], 2);
       $itemTitle = trim((string) ($descriptionParts[0] ?? '')) ?: 'File upload';
       $itemMeta = trim((string) ($descriptionParts[1] ?? ''));
-      $itemCategory = in_array($item['kategori'], ['Certificate', 'Game'], true) ? $item['kategori'] : 'Certificate';
+      $itemCategory = in_array($item['kategori'], ['Certificate', 'Game', 'Training', 'Project', 'Tools'], true) ? $item['kategori'] : 'Certificate';
       $itemPath = (string) $item['foto'];
       $itemExtension = strtolower(pathinfo($itemPath, PATHINFO_EXTENSION));
       $itemMime = (string) ($item['foto_mime'] ?? '');
@@ -1307,7 +1739,7 @@ footer{
           <?php endif; ?>
         </div>
         <div class="gallery-body">
-          <span class="gallery-tag"><?= htmlspecialchars($itemCategory, ENT_QUOTES, 'UTF-8') ?></span>
+          <span class="gallery-tag"><?= $itemCategory === 'Training' ? 'Pelatihan' : htmlspecialchars($itemCategory, ENT_QUOTES, 'UTF-8') ?></span>
           <h3 class="gallery-name"><?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?></h3>
           <?php if ($itemMeta !== ''): ?>
             <p class="gallery-meta"><?= nl2br(htmlspecialchars($itemMeta, ENT_QUOTES, 'UTF-8')) ?></p>
@@ -1335,98 +1767,6 @@ footer{
 </div>
 
 
-<!-- ABOUT -->
-<section class="wrap" id="about">
-
-  <div class="about-section">
-
-    <div class="about-inner">
-
-      <div class="about-portrait">
-
-        <img
-          src="asanagi.png"
-          alt="Portrait of Asanagi Umi at desk"
-        >
-
-      </div>
-
-
-      <div class="about-copy">
-
-        <div class="eyebrow-label">
-          About Me
-        </div>
-
-        <h2 class="section-title">
-          Asanagi Umi
-        </h2>
-
-        <p>
-          I'm a game developer with 5 years of experience building interactive
-          systems across mobile, PC, and console. My focus is gameplay
-          programming — the feel of movement, combat, and progression that
-          makes a game worth playing.
-        </p>
-
-        <p>
-          Certified in Unity and Unreal Engine, I've shipped titles ranging
-          from solo pixel-art platformers to team-built sci-fi shooters.
-          Outside of production work, I mentor junior developers and write
-          about game design systems.
-        </p>
-
-
-        <div class="stat-row">
-
-          <div class="stat-cell">
-
-            <div class="stat-num" data-count-to="5">
-              0
-            </div>
-
-            <div class="stat-label">
-              Years experience
-            </div>
-
-          </div>
-
-
-          <div class="stat-cell">
-
-            <div class="stat-num" data-count-to="12">
-              0
-            </div>
-
-            <div class="stat-label">
-              Games shipped
-            </div>
-
-          </div>
-
-
-          <div class="stat-cell">
-
-            <div class="stat-num" data-count-to="6">
-              0
-            </div>
-
-            <div class="stat-label">
-              Certifications
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </div>
-
-</section>
-
 <!-- CONTACT -->
 <section class="wrap" id="contact">
 
@@ -1451,22 +1791,6 @@ footer{
   </div>
 
 </section>
-
-<footer class="wrap">
-
-  <div class="footer-row">
-
-    <span>© 2026 Asanagi Umi</span>
-
-    <div class="footer-links">
-      <a href="#about">About</a>
-      <a href="#gallery">Certifications</a>
-      <a href="#contact">Contact</a>
-    </div>
-
-  </div>
-
-</footer>
 
 <script>
 (function(){
@@ -1533,7 +1857,7 @@ footer{
   // just below the fixed header. Order-independent and avoids the
   // flicker IntersectionObserver gets when two sections briefly overlap.
   var sections = Array.prototype.slice.call(
-    document.querySelectorAll('#gallery, #about, #contact')
+    document.querySelectorAll('#about, #gallery, #contact')
   );
 
   var isClickScrolling = false;
@@ -1599,7 +1923,7 @@ footer{
         if(entry.isIntersecting){
           var el = entry.target;
           var delay = el.classList.contains('gallery-card')
-            ? (Array.prototype.indexOf.call(el.parentElement.children, el) % 6) * 60
+            ? Array.prototype.indexOf.call(el.parentElement.children, el) * 140
             : 0;
           setTimeout(function(){ el.classList.add('is-visible'); }, delay);
           revealObserver.unobserve(el);
@@ -1699,11 +2023,12 @@ footer{
       if(!card || e.target.closest('a, button')) return;
 
       var image = card.querySelector('.gallery-media img');
-      if(!image) return;
 
-      previewImage.src = card.getAttribute('data-preview-src') || image.src;
-      previewImage.alt = card.getAttribute('data-preview-title') || image.alt;
-      previewCategory.textContent = card.getAttribute('data-category') || '';
+      previewImage.src = card.getAttribute('data-preview-src') || (image ? image.src : '');
+      previewImage.alt = card.getAttribute('data-preview-title') || (image ? image.alt : '');
+      previewCategory.textContent = card.getAttribute('data-category') === 'Training'
+        ? 'Pelatihan'
+        : card.getAttribute('data-category') || '';
       previewTitle.textContent = card.getAttribute('data-preview-title') || '';
       previewMeta.textContent = card.getAttribute('data-preview-meta') || '';
       previewModal.classList.add('is-open');

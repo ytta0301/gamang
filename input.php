@@ -57,7 +57,7 @@ if ($requestMethod === 'POST' && isset($_POST['delete_id'])) {
   $fileData = $existingContent['foto_data'] ?? null;
   $fileMime = $existingContent['foto_mime'] ?? null;
 
-  if (!in_array($category, ['Certificate', 'Game'], true)) {
+  if (!in_array($category, ['Certificate', 'Game', 'Training', 'Project', 'Tools'], true)) {
     $message = 'Kategori tidak valid.';
     $messageType = 'error';
   } elseif (!$existingContent) {
@@ -106,7 +106,7 @@ if ($requestMethod === 'POST' && isset($_POST['delete_id'])) {
   $category = (string) ($_POST['category'] ?? 'Certificate');
   $file = $_FILES['file'] ?? null;
 
-  if (!in_array($category, ['Certificate', 'Game'], true)) {
+  if (!in_array($category, ['Certificate', 'Game', 'Training', 'Project', 'Tools'], true)) {
     $message = 'Kategori tidak valid.';
     $messageType = 'error';
   } elseif (!$file || $file['error'] !== UPLOAD_ERR_OK) {
@@ -289,29 +289,6 @@ body {
   padding: 24px;
   display: flex; flex-direction: column; gap: 20px;
 }
-.gallery-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.gallery-label { display: flex; align-items: center; gap: 8px; color: var(--gesso-fg-muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-.gallery-label svg { width: 16px; height: 16px; }
-
-.hero-count-block { display: flex; align-items: baseline; gap: 12px; }
-.hero-count {
-  font-family: var(--gesso-font-display); font-weight: 800;
-  font-size: 40px; line-height: 40px; color: var(--gesso-accent);
-  overflow-wrap: break-word;
-}
-.hero-count-qualifier { font-size: 14px; color: var(--gesso-fg-muted); font-weight: 500; }
-
-.progress-viz-wrap { display: flex; flex-direction: column; gap: 8px; }
-.progress-bars { display: flex; align-items: flex-end; gap: 8px; height: 56px; }
-.progress-bars .bar { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; }
-.progress-bars .bar-fill {
-  width: 100%; border-radius: var(--gesso-radius-full);
-  background: var(--gesso-accent);
-  transition: filter var(--gesso-duration-fast) var(--gesso-easing-default);
-}
-.progress-bars .bar:hover .bar-fill { filter: brightness(1.15); }
-.progress-caption { font-size: 12px; color: var(--gesso-fg-muted); }
-
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
@@ -444,31 +421,6 @@ body {
   <section class="work-surface">
 
     <div class="gallery-panel">
-      <div class="gallery-head">
-        <div class="gallery-label">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v18M17 3v18m4-14H3m18 10H3"></path></svg>
-          Uploaded files
-        </div>
-      </div>
-
-      <div class="hero-count-block">
-        <span class="hero-count"><?= count($contentItems) ?></span>
-        <span class="hero-count-qualifier">files attached</span>
-      </div>
-
-      <section class="progress-viz-wrap">
-        <div class="progress-bars">
-          <div class="bar"><div class="bar-fill" style="height:29%;"></div></div>
-          <div class="bar"><div class="bar-fill" style="height:57%;"></div></div>
-          <div class="bar"><div class="bar-fill" style="height:14%;"></div></div>
-          <div class="bar"><div class="bar-fill" style="height:71%;"></div></div>
-          <div class="bar"><div class="bar-fill" style="height:43%;"></div></div>
-          <div class="bar"><div class="bar-fill" style="height:86%;"></div></div>
-          <div class="bar"><div class="bar-fill" style="height:100%;"></div></div>
-        </div>
-        <div class="progress-caption">Uploads this week · peaking today at 7</div>
-      </section>
-
       <div class="gallery-grid">
         <?php foreach ($contentItems as $item): ?>
           <?php
@@ -547,6 +499,9 @@ body {
           <select id="f-category" name="category">
             <option value="Certificate" <?= $currentCategory === 'Certificate' ? 'selected' : '' ?>>Certificate</option>
             <option value="Game" <?= $currentCategory === 'Game' ? 'selected' : '' ?>>Game work</option>
+            <option value="Training" <?= $currentCategory === 'Training' ? 'selected' : '' ?>>Pelatihan</option>
+            <option value="Project" <?= $currentCategory === 'Project' ? 'selected' : '' ?>>Project</option>
+            <option value="Tools" <?= $currentCategory === 'Tools' ? 'selected' : '' ?>>Tools</option>
           </select>
         </div>
         <div class="field">
