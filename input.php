@@ -356,6 +356,7 @@ body {
   transition: background var(--gesso-duration-fast) var(--gesso-easing-default), border-color var(--gesso-duration-fast) var(--gesso-easing-default);
 }
 .dropzone:hover { background: color-mix(in srgb, var(--gesso-surface-recessed) 85%, white 15%); }
+.dropzone.is-dragover { background: color-mix(in srgb, var(--gesso-surface-recessed) 75%, var(--gesso-accent) 25%); border-color: var(--gesso-accent); }
 .dropzone:focus-visible { outline: 2px solid var(--gesso-fg); outline-offset: 2px; }
 .dropzone-icon {
   width: 56px; height: 56px; border-radius: var(--gesso-radius-full);
@@ -531,8 +532,36 @@ body {
 </div>
 <script>
 const contentFile = document.getElementById('content-file');
+const dropzone = document.querySelector('.dropzone');
 let currentPreview = document.getElementById('current-preview');
 const currentFilename = document.getElementById('current-filename');
+
+dropzone.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'copy';
+  dropzone.classList.add('is-dragover');
+});
+
+dropzone.addEventListener('dragleave', (event) => {
+  if (!dropzone.contains(event.relatedTarget)) {
+    dropzone.classList.remove('is-dragover');
+  }
+});
+
+dropzone.addEventListener('drop', (event) => {
+  event.preventDefault();
+  dropzone.classList.remove('is-dragover');
+
+  const droppedFile = event.dataTransfer.files[0];
+  if (!droppedFile) {
+    return;
+  }
+
+  const transfer = new DataTransfer();
+  transfer.items.add(droppedFile);
+  contentFile.files = transfer.files;
+  contentFile.dispatchEvent(new Event('change', { bubbles: true }));
+});
 
 contentFile.addEventListener('change', () => {
   const selectedFile = contentFile.files[0];
