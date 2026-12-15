@@ -304,7 +304,7 @@ body {
 }
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 12px;
 }
 .gallery-categories { display: flex; flex-direction: column; gap: 28px; }
@@ -427,7 +427,7 @@ body {
 
 @media (max-width: 640px) {
   .work-surface { grid-template-columns: 1fr; }
-  .gallery-grid { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
+  .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
