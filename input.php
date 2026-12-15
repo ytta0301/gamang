@@ -150,7 +150,20 @@ if ($requestMethod === 'POST' && isset($_POST['delete_id'])) {
   }
 }
 
+$contentCategories = [
+  'Certificate' => 'Certificates',
+  'Game' => 'Games',
+  'Training' => 'Pelatihan',
+  'Project' => 'Projects',
+  'Tools' => 'Tools',
+];
 $contentItems = $koneksi->query('SELECT id, foto, foto_data, foto_mime, kategori, deskripsi FROM konten ORDER BY id DESC')->fetchAll();
+foreach ($contentItems as &$contentItem) {
+  if (!array_key_exists($contentItem['kategori'], $contentCategories)) {
+    $contentItem['kategori'] = 'Certificate';
+  }
+}
+unset($contentItem);
 $selectedId = filter_input(INPUT_GET, 'edit_id', FILTER_VALIDATE_INT);
 $currentItem = null;
 if ($selectedId) {
@@ -294,6 +307,13 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: 12px;
 }
+.gallery-categories { display: flex; flex-direction: column; gap: 28px; }
+.gallery-category { display: flex; flex-direction: column; gap: 12px; }
+.gallery-category-head { display: flex; align-items: center; gap: 10px; }
+.gallery-category-title { color: var(--gesso-fg); font-size: 15px; font-weight: 700; }
+.gallery-category-count { color: var(--gesso-fg-muted); font-size: 12px; }
+.gallery-add { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.gallery-add .thumb-slot-empty { width: 112px; }
 .thumb {
   aspect-ratio: 1/1; border-radius: var(--gesso-radius-md);
   background: var(--gesso-surface); overflow: hidden; position: relative;
@@ -422,37 +442,56 @@ body {
   <section class="work-surface">
 
     <div class="gallery-panel">
-      <div class="gallery-grid">
-        <?php foreach ($contentItems as $item): ?>
+      <div class="gallery-categories">
+        <?php foreach ($contentCategories as $category => $categoryLabel): ?>
           <?php
-          $descriptionParts = preg_split('/\R\R/', (string) $item['deskripsi'], 2);
-          $itemTitle = trim((string) ($descriptionParts[0] ?? 'File upload'));
-          $itemPath = (string) $item['foto'];
-          $itemMime = (string) ($item['foto_mime'] ?? '');
-          $itemExtension = strtolower(pathinfo($itemPath, PATHINFO_EXTENSION));
-          $itemIsImage = str_starts_with($itemMime, 'image/') || in_array($itemExtension, ['jpg', 'jpeg', 'png'], true);
-          $itemSource = !empty($item['foto_data'])
-            ? 'data:' . $itemMime . ';base64,' . base64_encode($item['foto_data'])
-            : $itemPath;
+          $categoryItems = array_filter($contentItems, static fn (array $item): bool => $item['kategori'] === $category);
+          if ($categoryItems === []) {
+            continue;
+          }
           ?>
-          <div class="thumb">
-            <a class="thumb-edit" href="?edit_id=<?= (int) $item['id'] ?>" aria-label="Edit <?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>" title="Edit file">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1l1-4Z"></path></svg>
-            </a>
-            <form method="post" onsubmit="return confirm('Hapus file ini?');">
-              <input type="hidden" name="delete_id" value="<?= (int) $item['id'] ?>">
-              <button class="thumb-delete" type="submit" aria-label="Hapus <?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>" title="Hapus file">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v5M14 11v5"></path></svg>
-              </button>
-            </form>
-            <?php if ($itemIsImage): ?>
-              <img src="<?= htmlspecialchars($itemSource, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>">
-            <?php else: ?>
-              <div class="file-placeholder"><?= htmlspecialchars($itemExtension ?: 'file', ENT_QUOTES, 'UTF-8') ?></div>
-            <?php endif; ?>
-            <span class="thumb-tag"><?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?></span>
-          </div>
+          <section class="gallery-category" aria-labelledby="category-title-<?= htmlspecialchars($category, ENT_QUOTES, 'UTF-8') ?>">
+            <div class="gallery-category-head">
+              <h2 class="gallery-category-title" id="category-title-<?= htmlspecialchars($category, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($categoryLabel, ENT_QUOTES, 'UTF-8') ?></h2>
+              <span class="gallery-category-count"><?= count($categoryItems) ?> <?= count($categoryItems) === 1 ? 'file' : 'files' ?></span>
+            </div>
+            <div class="gallery-grid">
+              <?php foreach ($categoryItems as $item): ?>
+                <?php
+                $descriptionParts = preg_split('/\R\R/', (string) $item['deskripsi'], 2);
+                $itemTitle = trim((string) ($descriptionParts[0] ?? 'File upload'));
+                $itemPath = (string) $item['foto'];
+                $itemMime = (string) ($item['foto_mime'] ?? '');
+                $itemExtension = strtolower(pathinfo($itemPath, PATHINFO_EXTENSION));
+                $itemIsImage = str_starts_with($itemMime, 'image/') || in_array($itemExtension, ['jpg', 'jpeg', 'png'], true);
+                $itemSource = !empty($item['foto_data'])
+                  ? 'data:' . $itemMime . ';base64,' . base64_encode($item['foto_data'])
+                  : $itemPath;
+                ?>
+                <div class="thumb">
+                  <a class="thumb-edit" href="?edit_id=<?= (int) $item['id'] ?>" aria-label="Edit <?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>" title="Edit file">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1l1-4Z"></path></svg>
+                  </a>
+                  <form method="post" onsubmit="return confirm('Hapus file ini?');">
+                    <input type="hidden" name="delete_id" value="<?= (int) $item['id'] ?>">
+                    <button class="thumb-delete" type="submit" aria-label="Hapus <?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>" title="Hapus file">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v5M14 11v5"></path></svg>
+                    </button>
+                  </form>
+                  <?php if ($itemIsImage): ?>
+                    <img src="<?= htmlspecialchars($itemSource, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?>">
+                  <?php else: ?>
+                    <div class="file-placeholder"><?= htmlspecialchars($itemExtension ?: 'file', ENT_QUOTES, 'UTF-8') ?></div>
+                  <?php endif; ?>
+                  <span class="thumb-tag"><?= htmlspecialchars($itemTitle, ENT_QUOTES, 'UTF-8') ?></span>
+                </div>
+              <?php endforeach; ?>
+            </div>
+          </section>
         <?php endforeach; ?>
+      </div>
+      <div class="gallery-add">
+        <div class="gallery-category-title">Add another file</div>
         <div class="thumb-slot-empty" role="button" tabindex="0" aria-label="Add another file">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7v14"></path></svg>
         </div>
